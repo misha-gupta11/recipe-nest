@@ -6,7 +6,7 @@ RecipeNest is a community-driven, AI-assisted recipe platform. Home cooks contri
 
 Live site: <https://misha-gupta11.github.io/recipe-nest/>
 
-> **Status: early development.** The live site is a branded landing screen. Recipe browsing, accounts, contributions, AI features and kitchen tools are **planned, not available yet**. See [Implemented vs planned](#implemented-vs-planned).
+> **Status: early development.** The live site has the branded landing screen, the application shell and responsive navigation. Every section is reachable, but recipe browsing, accounts, contributions, AI features and kitchen tools are **planned, not available yet**: their pages say "Coming soon" and describe what is planned. See [Implemented vs planned](#implemented-vs-planned).
 
 ---
 
@@ -18,7 +18,7 @@ Live site: <https://misha-gupta11.github.io/recipe-nest/>
 | Design system: tokens, base styles, accessible contrast variants, focus styles, reduced motion | ✅ Implemented |
 | Branded landing screen (responsive) | ✅ Implemented |
 | Architecture and roadmap documentation | ✅ Implemented |
-| Routing (HashRouter), app shell and navigation | 🗓️ Planned (Phase 0) |
+| Routing (HashRouter), app shell, responsive navigation, coming-soon pages | ✅ Implemented |
 | Recipe library: browse, search, filter, recipe detail, scaling, cooking mode and timers | 🗓️ Planned (Phase 0–1) |
 | Dietary, allergen, intolerance, celiac and religious classification | 🗓️ Planned (Phase 0–2) |
 | Backend API (Cloudflare Workers + D1 + KV) | 🗓️ Planned (Phase 1) |
@@ -50,6 +50,7 @@ What makes RecipeNest different:
 | Layer | Technology | Status |
 |---|---|---|
 | Frontend | React 19, TypeScript, Vite, plain CSS with design tokens | ✅ In use |
+| Routing | React Router (`HashRouter`) | ✅ In use |
 | Hosting | GitHub Pages via GitHub Actions | ✅ In use |
 | Linting | oxlint | ✅ In use |
 | API | Cloudflare Workers (free plan) | 🗓️ Planned |
@@ -87,6 +88,8 @@ npm run dev
 
 Then open <http://localhost:5173/recipe-nest/>. The trailing `/recipe-nest/` matters because the app is configured with that base path for GitHub Pages.
 
+The app uses hash-based URLs so that deep links work on GitHub Pages, for example <http://localhost:5173/recipe-nest/#/recipes> or <http://localhost:5173/recipe-nest/#/kitchen/planner>.
+
 ### Scripts
 
 | Command | What it does |
@@ -112,11 +115,17 @@ recipe-nest/
 ├─ index.html                     HTML entry (title, description, theme colour)
 └─ src/
    ├─ main.tsx                    React entry; loads global styles
-   ├─ App.tsx                     Root component (currently the landing screen)
+   ├─ App.tsx                     Root component (renders the router)
+   ├─ app/                        Router, route paths, focus/scroll/title helpers, pages
    ├─ styles/
    │  ├─ tokens.css               Design tokens (colours, type, spacing, radii, shadows, motion, layout)
-   │  └─ base.css                 Reset, element defaults, focus styles, reduced motion, utilities
-   ├─ components/brand/BrandMark.tsx
+   │  ├─ base.css                 Reset, element defaults, focus styles, reduced motion, utilities
+   │  └─ ui.css                   Buttons, icon buttons, status badges
+   ├─ components/
+   │  ├─ brand/BrandMark.tsx
+   │  ├─ icons/                   Inline SVG icons
+   │  ├─ layout/                  App shell: header, My Kitchen menu, mobile bottom bar, footer
+   │  └─ page/                    Page header and the reusable coming-soon page
    └─ features/landing/           Landing screen and its illustration
 ```
 

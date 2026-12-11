@@ -6,7 +6,7 @@ This document records RecipeNest's approved architecture, product scope, constra
 
 **Status legend:** ✅ Implemented · 🚧 In progress · 🗓️ Planned · 🔮 Future (after the planned roadmap)
 
-**Last updated:** Phase 0, steps 1–2 (documentation, starter removal, design system, landing screen).
+**Last updated:** Phase 0, step 3 (routing, navigation and application shell).
 
 ---
 
@@ -57,7 +57,7 @@ RecipeNest is a **community-driven, AI-assisted recipe management and cooking pl
 | Design tokens and base styles (`src/styles/`) | ✅ |
 | Branded, responsive landing screen | ✅ |
 | README and this architecture document | ✅ |
-| Routing (HashRouter), app shell, responsive navigation | 🗓️ |
+| Routing (HashRouter), app shell, responsive navigation, placeholder pages | ✅ |
 | Shared taxonomy, Zod schemas, reference data, units, rules engine | 🗓️ |
 | Recipe browse, search, filter, detail, scaling, cooking mode, timers | 🗓️ |
 | Cloudflare Worker API, D1 schema and migrations, KV catalog | 🗓️ |
@@ -69,7 +69,7 @@ RecipeNest is a **community-driven, AI-assisted recipe management and cooking pl
 | Pantry, substitutions, assistant, nutrition, recommendations | 🗓️ |
 | PWA, iCal, video import, households, i18n, passkeys | 🔮 |
 
-Nothing beyond the landing screen is available to users yet, and the landing screen says so.
+The app shell and navigation work, but every destination other than the landing screen, About and the dietary/allergen information page is a **coming-soon placeholder** that describes the planned feature. No recipes, accounts, forms or AI features are available yet, and the pages say so.
 
 ---
 
@@ -188,6 +188,33 @@ Cloudflare Worker (free plan, *.workers.dev)
 Browser ──▶ licensed image hosts (hotlinked <img>; never proxied)
 ```
 
+### 5.0 Frontend routing and application shell (✅)
+
+React Router (declarative mode) with `HashRouter`, so every deep link works on GitHub Pages without server rewrites: for example `https://misha-gupta11.github.io/recipe-nest/#/kitchen/planner`. Route paths live in `src/app/paths.ts`.
+
+| Route | Page | Status |
+|---|---|---|
+| `/` | Landing screen | ✅ |
+| `/recipes`, `/cookbooks`, `/contribute` | Explore, Cookbooks, Add a recipe | Coming-soon placeholder |
+| `/kitchen` and `/kitchen/{planner,lists,pantry,favorites,assistant}` | My Kitchen overview and tools (AI Chef = `assistant`) | Coming-soon placeholder |
+| `/account`, `/account/preferences` | Profile, Dietary preferences | Coming-soon placeholder |
+| `/signin` | Sign in | Coming-soon placeholder (no auth buttons) |
+| `/about`, `/safety` | About RecipeNest; how dietary and allergen information will work | ✅ Content pages |
+| `*` | Not found | ✅ |
+
+**Shell.** `AppLayout` renders a skip link, the header (`Navbar`), `<main id="main-content">`, the footer and the mobile bottom bar. Placeholder pages share `ComingSoonPage`: title, icon, description, "Coming soon" badge, a list of planned capabilities and working links back. They contain no fake data and no inactive search fields, forms or sign-in buttons.
+
+**Navigation.**
+- **Desktop (≥ 60rem):** logo and wordmark; Home, Recipes, Cookbooks; a **My Kitchen** disclosure menu (Planner, Lists, Pantry, Favorites, AI Chef); a search shortcut to Recipes; a gold **Add recipe** button; Profile.
+- **Mobile (< 60rem):** a fixed bottom bar with Home, Explore, Add recipe, Kitchen and Profile, with 44px touch targets and `env(safe-area-inset-bottom)` spacing. The shell is padded so the bar never covers content.
+- **Active state:** `aria-current="page"` on the exact page and `aria-current="true"` on the section's entry (for example My Kitchen on `/kitchen/pantry`), plus a visible indicator that does not rely on colour alone.
+
+**Accessibility behaviour.**
+- The skip link focuses `#main-content` in script, because a plain `#main-content` href would change the hash route.
+- After each navigation, focus moves to the new page's `<h1>` and the scroll position resets. Back and forward keep the browser's scroll restoration.
+- Each route sets its own document title (`Page · RecipeNest`).
+- The My Kitchen menu follows the WAI-ARIA disclosure pattern: Enter or Space toggles it, ArrowDown opens it and focuses the first link, the arrow keys and Home/End move between links, and Escape closes it. It also closes when focus leaves, after a press outside and on navigation.
+
 ### 5.1 Free-plan constraints and design responses
 
 | Constraint | Design response |
@@ -224,8 +251,17 @@ recipe-nest/
 ├─ index.html
 └─ src/
    ├─ main.tsx, App.tsx
-   ├─ styles/{tokens.css, base.css}
-   ├─ components/brand/BrandMark.tsx
+   ├─ app/
+   │  ├─ AppRouter.tsx           HashRouter and the route table
+   │  ├─ paths.ts                Route paths and site constants
+   │  ├─ ScrollToTop.tsx, RouteFocusManager.tsx, useDocumentTitle.ts
+   │  └─ pages/                  About, Safety, NotFound and coming-soon placeholder pages
+   ├─ styles/{tokens.css, base.css, ui.css}
+   ├─ components/
+   │  ├─ brand/BrandMark.tsx
+   │  ├─ icons/Icons.tsx         Inline SVG icons (no icon library)
+   │  ├─ layout/                 AppLayout, Navbar, KitchenMenu, MobileNavigation, Footer, NavItem, SkipLink
+   │  └─ page/                   PageHeader, ComingSoonPage and shared page styles
    └─ features/landing/{LandingPage.tsx, LandingPage.css, KitchenIllustration.tsx}
 ```
 
@@ -545,14 +581,14 @@ Client-side filtering suits a few thousand recipes. Beyond that, the snapshot is
 
 ## 18. Design system
 
-✅ Implemented in `src/styles/tokens.css` and `src/styles/base.css`.
+✅ Implemented in `src/styles/tokens.css`, `src/styles/base.css` and `src/styles/ui.css` (buttons, icon buttons, status badges).
 
 - **Aesthetic:** Cozy Kitchen (warm cream recipe cards, rustic accents) combined with Midnight Kitchen (deep forest-green surfaces, antique gold details).
 - **Palette:** Midnight Forest `#19251F`, Deep Olive `#344536`, Soft Sage `#A8B99C`, Warm Cream `#F8F4E9`, Antique Gold `#C5A46D`, Terracotta `#B97859`.
 - **Accessible variants:** `gold-dark` `#7E6029` (≈5.3:1 on cream), `terracotta-dark` `#8E4F33` (≈5.8:1 on cream), `terracotta-light` `#CC8B6C` (≈5.6:1 on forest), `sage-dark` `#4F6146` (≈6.1:1 on cream). Base gold and terracotta are not used for text on cream.
 - **Semantic tokens** for dark surfaces (page) and light surfaces (`.surface-light` cream cards).
 - **Typography:** system serif headings and system sans-serif body; fluid type scale; web fonts are not installed yet.
-- **Tokens** for spacing (4px base), radii, shadows, motion durations and easing, containers and gutters. Breakpoints are documented as 40/48/64/80rem.
+- **Tokens** for spacing (4px base), radii, shadows, motion durations and easing, containers and gutters. Breakpoints are documented as 40/48/64/80rem, plus a 60rem navigation breakpoint (desktop header vs mobile bottom bar). Layout tokens include header and mobile-nav heights, a 2.75rem touch target and the bottom safe-area inset.
 - **Accessibility:** visible `:focus-visible` rings on every surface (gold on dark, forest on cream, `Highlight` in forced-colours mode); `prefers-reduced-motion` support; information never conveyed by colour alone.
 
 ---
@@ -582,7 +618,7 @@ Each step is a small, independently testable change, approved before the next be
 |---|---|---|
 | 1 | Remove starter template; RecipeNest metadata and favicon; reorganize placeholders; README and architecture docs | ✅ |
 | 2 | Design tokens, base styles, branded landing screen | ✅ |
-| 3 | HashRouter, layout shell, responsive navigation | 🗓️ |
+| 3 | HashRouter, layout shell, responsive navigation | ✅ |
 | 4 | `shared/` taxonomy and Zod schemas; Vitest | 🗓️ |
 | 5 | Reference data (foods, aliases, units, labels); quantity parsing, conversion, scaling | 🗓️ |
 | 6 | Rules engine (hazards, diets, religious, free-from) | 🗓️ |

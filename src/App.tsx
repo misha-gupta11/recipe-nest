@@ -1,7 +1,7 @@
-import { LandingPage } from './features/landing/LandingPage.tsx'
+import { AppRouter } from './app/AppRouter.tsx'
 
 function App() {
-  return <LandingPage />
+  return <AppRouter />
 }
 
 export default App

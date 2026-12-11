@@ -1,0 +1,200 @@
+/* Site header and desktop navigation */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-raised);
+  background-color: color-mix(in srgb, var(--palette-midnight-forest) 92%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--palette-olive-soft) 60%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--header-height);
+}
+
+/* ---- Brand -------------------------------------------------------- */
+
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.site-brand:hover {
+  color: var(--color-text);
+}
+
+.site-brand__name {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.site-brand__accent {
+  color: var(--color-accent);
+}
+
+/* ---- Primary navigation (desktop only) ------------------------------ */
+
+.site-nav {
+  display: none;
+}
+
+.site-nav__list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  list-style: none;
+}
+
+.site-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition-colors);
+}
+
+.site-nav__link:hover {
+  color: var(--color-text);
+  background-color: color-mix(in srgb, var(--palette-deep-olive) 60%, transparent);
+}
+
+.site-nav__link.is-active {
+  color: var(--color-accent-strong);
+}
+
+.site-nav__link.is-active::after {
+  content: '';
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: 0.3rem;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent);
+}
+
+/* ---- Actions ------------------------------------------------------ */
+
+.site-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.site-actions__add,
+.site-actions__profile {
+  display: none;
+}
+
+@media (min-width: 60rem) {
+  .site-header__inner {
+    gap: var(--space-6);
+  }
+
+  .site-nav {
+    display: block;
+  }
+
+  .site-actions__add,
+  .site-actions__profile {
+    display: inline-flex;
+  }
+}
+
+/* ---- My Kitchen disclosure menu --------------------------------- */
+
+.nav-menu {
+  position: relative;
+}
+
+.nav-menu__chevron {
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+
+.nav-menu__button[aria-expanded='true'] .nav-menu__chevron {
+  transform: rotate(180deg);
+}
+
+.nav-menu__panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  z-index: var(--z-overlay);
+  display: grid;
+  gap: var(--space-1);
+  width: max-content;
+  min-width: 19rem;
+  padding: var(--space-2);
+  list-style: none;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.nav-menu__panel[hidden] {
+  display: none;
+}
+
+.surface-light .nav-menu__link,
+.nav-menu__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-card-text);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  transition: var(--transition-colors);
+}
+
+.surface-light .nav-menu__link:hover {
+  color: var(--color-card-text);
+  background-color: var(--color-card-sunken);
+}
+
+.surface-light .nav-menu__link.is-active {
+  background-color: var(--color-card-sunken);
+  box-shadow: inset 3px 0 0 var(--palette-gold-dark);
+}
+
+.nav-menu__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--color-card-accent);
+}
+
+.nav-menu__text {
+  display: grid;
+}
+
+.nav-menu__label {
+  font-weight: var(--weight-semibold);
+}
+
+.nav-menu__description {
+  font-size: var(--text-sm);
+  color: var(--color-card-text-subtle);
+}

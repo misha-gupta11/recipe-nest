@@ -1,0 +1,60 @@
+/* Application shell */
+
+.app-shell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(60rem 40rem at 85% -10%, color-mix(in srgb, var(--palette-deep-olive) 85%, transparent), transparent 70%),
+    radial-gradient(40rem 30rem at -10% 40%, color-mix(in srgb, var(--palette-antique-gold) 8%, transparent), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+.app-main {
+  flex: 1;
+}
+
+/* Focus lands on <main> only via the skip link; the outline would wrap the whole page. */
+.app-main:focus {
+  outline: none;
+}
+
+/* Headings focused after navigation: no ring for pointer users, a subtle one for keyboard users. */
+.app-main h1[tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Keep content clear of the fixed mobile navigation bar (and the iOS home indicator). */
+@media (max-width: 59.9375rem) {
+  .app-shell {
+    padding-bottom: calc(var(--mobile-nav-height) + var(--safe-area-bottom));
+  }
+}
+
+/* ---- Skip link ------------------------------------------------------ */
+
+.skip-link {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: var(--z-overlay);
+  padding: var(--space-3) var(--space-5);
+  font-weight: var(--weight-semibold);
+  color: var(--palette-midnight-forest);
+  background-color: var(--palette-antique-gold);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-200%);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.skip-link:focus,
+.skip-link:hover {
+  color: var(--palette-midnight-forest);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline-color: var(--palette-warm-cream);
+}

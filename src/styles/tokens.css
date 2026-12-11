@@ -152,12 +152,20 @@
    *   md  48rem  (768px)   tablets
    *   lg  64rem  (1024px)  laptops
    *   xl  80rem  (1280px)  desktops
+   *
+   * Navigation switches from the mobile bottom bar to the full desktop
+   * header at 60rem (960px).
    */
   --container-sm: 40rem;
   --container-md: 48rem;
   --container-lg: 64rem;
   --container-xl: 76rem;
   --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
+
+  --header-height: 4.5rem;
+  --mobile-nav-height: 4.25rem;
+  --touch-target: 2.75rem; /* 44px minimum touch target */
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
 
   --z-base: 0;
   --z-raised: 10;

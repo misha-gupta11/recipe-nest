@@ -1,79 +1,8 @@
-/* RecipeNest landing screen */
+/* RecipeNest home (landing) content. Header, footer and page background come from AppLayout. */
 
 .landing {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  background-color: var(--color-bg);
-  background-image:
-    radial-gradient(60rem 40rem at 85% -10%, rgb(52 69 54 / 0.85), transparent 70%),
-    radial-gradient(40rem 30rem at -10% 40%, rgb(197 164 109 / 0.08), transparent 70%),
-    radial-gradient(50rem 30rem at 50% 115%, rgb(17 26 21 / 0.9), transparent 70%);
-}
-
-/* ---- Header ------------------------------------------------------- */
-
-.landing-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding-block: var(--space-6);
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.brand__name {
-  font-family: var(--font-serif);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-tight);
-  color: var(--color-text);
-}
-
-.brand__accent {
-  color: var(--color-accent);
-}
-
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-  color: var(--color-accent-strong);
-  border: 1px solid rgb(197 164 109 / 0.45);
-  border-radius: var(--radius-pill);
-  background-color: rgb(17 26 21 / 0.4);
-}
-
-.status-pill__dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background-color: var(--color-accent-warm);
-}
-
-/* ---- Shared ------------------------------------------------------- */
-
-.landing-main {
-  flex: 1;
-}
-
-.eyebrow {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
-  color: var(--color-accent);
 }
 
 /* ---- Hero --------------------------------------------------------- */
@@ -83,6 +12,12 @@
   gap: var(--space-12);
   align-items: center;
   padding-block: var(--space-12) var(--space-section);
+}
+
+.hero__status {
+  display: flex;
+  width: fit-content;
+  margin-bottom: var(--space-5);
 }
 
 .hero__heading {
@@ -110,6 +45,13 @@
   font-size: var(--text-sm);
   color: var(--color-text-subtle);
   border-left: 3px solid var(--color-accent-warm);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
 }
 
 .hero__art {
@@ -239,38 +181,4 @@
   font-size: var(--text-sm);
   color: var(--color-card-text-subtle);
   border-top: 1px solid var(--color-card-border);
-}
-
-/* ---- Footer ------------------------------------------------------- */
-
-.landing-footer {
-  border-top: 1px solid var(--color-border);
-  background-color: rgb(17 26 21 / 0.6);
-}
-
-.landing-footer__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-8);
-  padding-block: var(--space-8);
-  font-size: var(--text-sm);
-  color: var(--color-text-subtle);
-}
-
-.landing-footer__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-serif);
-  font-size: var(--text-base);
-  color: var(--color-text);
-}
-
-@media (max-width: 40rem) {
-  .landing-footer__inner {
-    flex-direction: column;
-    align-items: flex-start;
-  }
 }

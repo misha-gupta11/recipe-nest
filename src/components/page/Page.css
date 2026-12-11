@@ -1,0 +1,194 @@
+/* Shared page templates: headers, placeholder pages, content pages */
+
+.page {
+  padding-block: var(--space-12) var(--space-section);
+}
+
+/* ---- Header -------------------------------------------------------- */
+
+.page-header {
+  max-width: 46rem;
+}
+
+.page-header__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  color: var(--color-accent);
+  background-color: var(--color-surface-dark);
+  border: 1px solid color-mix(in srgb, var(--palette-antique-gold) 45%, transparent);
+  border-radius: 50%;
+  box-shadow: var(--shadow-md);
+}
+
+.page-header__icon .icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.page-header__badge {
+  display: flex;
+  width: fit-content;
+  margin-top: var(--space-6);
+}
+
+.page-header__title {
+  margin-top: var(--space-4);
+  font-size: var(--text-3xl);
+}
+
+.page-header__lede {
+  max-width: var(--measure);
+  margin-top: var(--space-4);
+  font-size: var(--text-lg);
+  color: var(--color-text-muted);
+}
+
+.page__notice {
+  max-width: var(--measure);
+  margin-top: var(--space-6);
+  padding-left: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+  border-left: 3px solid var(--color-accent-warm);
+}
+
+/* ---- Sections -------------------------------------------------------- */
+
+.page-section {
+  margin-top: var(--space-12);
+}
+
+.page-section__title {
+  font-size: var(--text-xl);
+}
+
+.destination-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  list-style: none;
+}
+
+.destination-card {
+  display: grid;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-5);
+  color: var(--color-text);
+  text-decoration: none;
+  background-color: color-mix(in srgb, var(--palette-deep-olive) 70%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  transition:
+    var(--transition-colors),
+    transform var(--duration-base) var(--ease-standard);
+}
+
+.destination-card:hover {
+  color: var(--color-text);
+  border-color: var(--palette-antique-gold);
+  transform: translateY(-2px);
+}
+
+.destination-card__icon {
+  display: inline-flex;
+  margin-bottom: var(--space-2);
+  color: var(--color-accent);
+}
+
+.destination-card__label {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.destination-card__description {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* ---- Cream content card -------------------------------------------- */
+
+.content-card {
+  max-width: 46rem;
+  margin-top: var(--space-12);
+  padding: var(--space-8) clamp(var(--space-5), 4vw, var(--space-10));
+  border: 1px solid var(--color-card-border);
+  border-top: 4px solid var(--palette-antique-gold);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.content-card + .content-card {
+  margin-top: var(--space-6);
+}
+
+.content-card__title {
+  font-size: var(--text-xl);
+  color: var(--color-card-text);
+}
+
+.content-card p {
+  margin-top: var(--space-3);
+  color: var(--color-card-text-muted);
+}
+
+.content-card__note {
+  padding-top: var(--space-4);
+  font-size: var(--text-sm);
+  border-top: 1px solid var(--color-card-border);
+}
+
+.content-card .content-card__note {
+  margin-top: var(--space-5);
+  color: var(--color-card-text-subtle);
+}
+
+.check-list {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  list-style: none;
+  color: var(--color-card-text-muted);
+}
+
+.check-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.check-list .icon {
+  flex-shrink: 0;
+  margin-top: 0.2em;
+  color: var(--color-card-accent);
+}
+
+.definition-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+}
+
+.definition-list dt {
+  font-weight: var(--weight-semibold);
+  color: var(--color-card-text);
+}
+
+.definition-list dd {
+  margin: var(--space-1) 0 0;
+  color: var(--color-card-text-muted);
+}
+
+/* ---- Links row ------------------------------------------------------ */
+
+.page-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-10);
+}
