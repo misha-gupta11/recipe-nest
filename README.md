@@ -20,6 +20,7 @@ Live site: <https://misha-gupta11.github.io/recipe-nest/>
 | Architecture and roadmap documentation | ✅ Implemented |
 | Routing (HashRouter), app shell, responsive navigation, coming-soon pages | ✅ Implemented |
 | Shared domain layer: recipe/preference Zod schemas, dietary/allergen/cuisine taxonomies, Vitest foundation (`shared/`) | ✅ Implemented |
+| Canonical ingredient library, ingredient-name normalization, measurement units, unit normalization/conversion, quantity parsing/formatting, serving-size scaling (`shared/reference/`, `shared/units/`) | ✅ Implemented |
 | Recipe library: browse, search, filter, recipe detail, scaling, cooking mode and timers | 🗓️ Planned (Phase 0–1) |
 | Dietary, allergen, intolerance, celiac and religious classification *engine* (taxonomy and schemas are implemented; the rules/AI engine that assigns statuses is not) | 🗓️ Planned (Phase 0–2) |
 | Backend API (Cloudflare Workers + D1 + KV) | 🗓️ Planned (Phase 1) |
@@ -120,9 +121,14 @@ recipe-nest/
 ├─ shared/                        Framework-independent domain layer (no React/browser/Node/Cloudflare/Anthropic deps)
 │  ├─ constants/                  Schema version constants
 │  ├─ types/                      Plain TS types (e.g. TaxonomyEntry) not derived from Zod
-│  ├─ taxonomy/                   Meal categories, cuisines, dietary/allergen/intolerance taxonomies, cooking methods, equipment
+│  ├─ taxonomy/                   Meal categories, cuisines, dietary/allergen/intolerance taxonomies, cooking methods,
+│  │                              equipment, ingredient categories and forms
 │  ├─ schemas/                    Zod schemas: recipe (draft + published), ingredients, instructions, nutrition,
 │  │                              allergen/dietary classification, images, source, private user preferences
+│  ├─ reference/                  Canonical ingredient library, ingredient-name normalization, future-shopping-list
+│  │                              compatibility helpers
+│  ├─ units/                      Measurement unit registry, unit normalization, conversion, quantity parsing/
+│  │                              formatting, serving-size scaling
 │  ├─ fixtures/                   Synthetic test fixtures shared across test files
 │  └─ */__tests__/                Vitest tests, colocated per module
 └─ src/
@@ -141,7 +147,7 @@ recipe-nest/
    └─ features/landing/           Landing screen and its illustration
 ```
 
-`shared/` is not yet imported by `src/` — the React frontend starts consuming it from Phase 0 Step 7 (mock catalog, filter engine, browse page) onward. The planned remainder of the full structure (`shared/reference/`, `shared/units/`, `shared/rules/`, `shared/catalog/`, `shared/shopping/`, `shared/export/`, `worker/`, feature folders, `e2e/`) is described in [docs/architecture.md](docs/architecture.md#6-folder-structure).
+`shared/` is not yet imported by `src/` — the React frontend starts consuming it from Phase 0 Step 7 (mock catalog, filter engine, browse page) onward. The planned remainder of the full structure (`shared/rules/`, `shared/catalog/`, `shared/shopping/`, `shared/export/`, `worker/`, feature folders, `e2e/`) is described in [docs/architecture.md](docs/architecture.md#6-folder-structure).
 
 ---
 
@@ -154,7 +160,18 @@ recipe-nest/
 - **Nothing is invented**: missing quantities, ingredients, instructions, nutrition and classifications stay absent (`undefined`) rather than defaulted to `0`, `""` or a guessed value. Quantities support exact, fractional, ranged, "to taste," "as needed" and fully unspecified amounts.
 - **Private preferences are a separate schema** (`UserPreferencesSchema`) with its own field names; `RecipeSchema` is a strict Zod object, so parsing a recipe-shaped value with preference fields merged in throws instead of silently leaking them.
 - **Taxonomies** cover meal categories, an extensible international cuisine list (with regional subcategories), dietary lifestyles vs. recipe-level diet compatibility, nutritional preference tags, ingredient restrictions, halal/kosher compatibility, the nine major US allergens plus additional allergens and subtypes (with a `custom:` escape hatch), intolerances (celiac disease kept separate, per architecture §11.1), cooking methods and equipment.
-- **No classification engine, normalization or unit conversion yet** — this step defines the data shapes only.
+- **No classification engine yet** — `shared/rules/` (hazard/dietary/religious/free-from classification) remains planned.
+
+### Ingredient and measurement management
+
+`shared/reference/` and `shared/units/` resolve free-text ingredient names and measurement units, convert between units, parse/format quantities, and scale a recipe between serving counts — detailed in [docs/architecture.md §7b](docs/architecture.md#7b-ingredient-and-measurement-management-phase-0-step-5). Highlights:
+
+- **A 77-entry canonical ingredient library** weighted toward South Asian cooking, covering all 20 ingredient categories, with required regional aliases (cilantro/coriander, eggplant/aubergine/brinjal, besan/gram flour, cumin/jeera, turmeric/haldi, ghee/clarified butter, okra/bhindi, masoor dal/red lentils, urad dal/black gram, poha/flattened rice, and more). Genuinely ambiguous names (like "spring onion") are returned as an explicit `ambiguous` result instead of a guess, and meaningfully distinct ingredients (garlic vs. garlic powder, milk vs. coconut milk, butter vs. ghee vs. peanut butter, and others) are always kept as separate entries, never merged by aliasing.
+- **Deterministic ingredient-name and unit-label normalization** — exact matching only (with a singular/plural retry), never substring or fuzzy — each returning a structured `exact`/`alias`/`ambiguous`/`unknown` result.
+- **A richer measurement unit registry** than Step 4's flat enum: separate US-customary vs. metric cups, mass vs. fluid ounces, and exact international conversion factors, with mass↔volume conversion deliberately unsupported (no guessed densities) and count units (pinch, can, package, …) never convertible at all.
+- **Quantity parsing and formatting**, supporting whole numbers, decimals, ASCII/mixed/Unicode fractions and ranges, always at full calculation precision — rounding happens only in the dedicated display-formatting functions.
+- **Serving-size scaling** that never mutates the original recipe, never touches instructions/times/temperatures, and flags (without rounding) a count-style ingredient like "2 eggs" that scales to a non-integer amount.
+- **One backward-compatible, additive schema change**: `Ingredient` gained an optional `canonicalIngredientId` field; no existing document is invalidated and no schema version bump was needed.
 
 Run `npm test` (or `npm run test:watch`) to execute the Vitest suite.
 

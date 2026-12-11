@@ -9,3 +9,5 @@ export * from './allergen.ts';
 export * from './intolerance.ts';
 export * from './cookingMethod.ts';
 export * from './equipment.ts';
+export * from './ingredientCategory.ts';
+export * from './ingredientForm.ts';

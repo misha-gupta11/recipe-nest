@@ -82,7 +82,7 @@ Preserve the **Cozy Kitchen + Midnight Kitchen** aesthetic.
 
 ## Project progress
 
-- **Latest approved and deployed commit:** `084c031`.
-- **Completed:** Phase 0 Steps 1–3 — project cleanup/documentation, branding/design system, routing + responsive navigation + application shell.
-- **Awaiting approval:** Phase 0 Step 4 — shared domain layer (`shared/`): recipe/draft/preferences Zod schemas, taxonomies (meal category, cuisine, dietary, allergen, intolerance, cooking method, equipment) and the Vitest testing foundation (171 tests). Implemented but not yet marked approved/deployed — see [architecture.md §7a](docs/architecture.md#7a-shared-domain-layer-phase-0-step-4) and [§20](docs/architecture.md#20-roadmap).
-- **Next step after approval:** Phase 0 Step 5 — reference data (foods, aliases, units, labels) and quantity parsing/conversion/scaling.
+- **Latest approved and deployed commit:** `552a958`.
+- **Completed:** Phase 0 Steps 1–4 — project cleanup/documentation, branding/design system, routing + responsive navigation + application shell, and the shared domain layer (`shared/`): recipe/draft/preferences Zod schemas, taxonomies (meal category, cuisine, dietary, allergen, intolerance, cooking method, equipment) and the Vitest testing foundation (171 tests).
+- **Awaiting approval:** Phase 0 Step 5 — ingredient and measurement management: canonical ingredient library and normalization (`shared/reference/`), measurement unit registry, unit normalization, conversion, quantity parsing/formatting, and serving-size scaling (`shared/units/`); one backward-compatible, additive schema change (`Ingredient.canonicalIngredientId`, optional, no version bump). Test suite grew from 171 to 371 tests across 29 files. Implemented but not yet marked approved/deployed — see [architecture.md §7b](docs/architecture.md#7b-ingredient-and-measurement-management-phase-0-step-5) and [§20](docs/architecture.md#20-roadmap).
+- **Next step after approval:** Phase 0 Step 6 — rules engine (hazard, dietary, religious, free-from classification).

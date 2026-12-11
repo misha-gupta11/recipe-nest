@@ -48,6 +48,20 @@ describe('IngredientSchema', () => {
   it('rejects a whitespace-only id (regression: min(1) alone does not catch this)', () => {
     expect(() => IngredientSchema.parse({ ...validIngredient, id: '   ' })).toThrow();
   });
+
+  it('is still valid with no canonicalIngredientId (Step 5 backward compatibility)', () => {
+    const result = IngredientSchema.parse(validIngredient);
+    expect(result.canonicalIngredientId).toBeUndefined();
+  });
+
+  it('accepts a canonicalIngredientId that references a known ingredient library entry', () => {
+    const result = IngredientSchema.parse({ ...validIngredient, canonicalIngredientId: 'wheat_flour' });
+    expect(result.canonicalIngredientId).toBe('wheat_flour');
+  });
+
+  it('rejects a canonicalIngredientId that does not reference a known ingredient library entry', () => {
+    expect(() => IngredientSchema.parse({ ...validIngredient, canonicalIngredientId: 'not_a_real_ingredient' })).toThrow();
+  });
 });
 
 describe('IngredientGroupSchema', () => {

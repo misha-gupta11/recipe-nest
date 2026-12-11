@@ -6,7 +6,7 @@ This document records RecipeNest's approved architecture, product scope, constra
 
 **Status legend:** ✅ Implemented · 🚧 In progress · 🗓️ Planned · 🔮 Future (after the planned roadmap)
 
-**Last updated:** Phase 0, step 4 (shared domain layer: recipe schemas, taxonomies, Vitest foundation).
+**Last updated:** Phase 0, step 5 (ingredient and measurement management: canonical ingredient library, normalization, measurement units, conversion, quantity parsing, serving-size scaling).
 
 ---
 
@@ -20,6 +20,7 @@ This document records RecipeNest's approved architecture, product scope, constra
 6. [Folder structure](#6-folder-structure)
 7. [Data model](#7-data-model)
    - [7a. Shared domain layer (Phase 0 Step 4)](#7a-shared-domain-layer-phase-0-step-4)
+   - [7b. Ingredient and measurement management (Phase 0 Step 5)](#7b-ingredient-and-measurement-management-phase-0-step-5)
 8. [Authentication](#8-authentication)
 9. [AI architecture](#9-ai-architecture)
 10. [Recipe import and publication](#10-recipe-import-and-publication)
@@ -60,7 +61,8 @@ RecipeNest is a **community-driven, AI-assisted recipe management and cooking pl
 | README and this architecture document | ✅ |
 | Routing (HashRouter), app shell, responsive navigation, placeholder pages | ✅ |
 | Shared domain layer: recipe/draft/preferences Zod schemas, dietary/allergen/cuisine/meal-category taxonomies, Vitest foundation | ✅ |
-| Shared reference data (foods, aliases, units, labels), unit parsing/conversion/scaling, rules engine | 🗓️ |
+| Canonical ingredient library, ingredient normalization, measurement units, unit normalization/conversion, quantity parsing/formatting, serving-size scaling | ✅ |
+| Rules engine (hazard, dietary, religious, free-from classification) | 🗓️ |
 | Recipe browse, search, filter, detail, scaling, cooking mode, timers | 🗓️ |
 | Cloudflare Worker API, D1 schema and migrations, KV catalog | 🗓️ |
 | Google and GitHub OAuth | 🗓️ |
@@ -262,6 +264,11 @@ recipe-nest/
 │  ├─ schemas/                  Zod: quantity, ingredient, instruction, nutrition, allergenClassification,
 │  │                            dietaryClassification, image, source, contributor, recipe (draft + published),
 │  │                            userPreferences (+ __tests__/)
+│  ├─ reference/                Canonical ingredient library (ingredientLibraryData.ts), normalization
+│  │                            (ingredientNormalization.ts), future-shopping-list compatibility helpers
+│  │                            (ingredientCompatibility.ts) (+ __tests__/)
+│  ├─ units/                    Measurement unit registry, unit normalization, mass/volume conversion,
+│  │                            quantity parsing/formatting, serving-size scaling (+ __tests__/)
 │  └─ fixtures/                 Synthetic recipe/draft fixtures reused by tests
 └─ src/
    ├─ main.tsx, App.tsx
@@ -281,15 +288,15 @@ recipe-nest/
 
 `shared/types/` and `shared/constants/` were added alongside the taxonomy/schemas layout already documented below — not previously listed in this file, but required no change to it, since they slot in as siblings rather than replacing anything.
 
+`shared/reference/` and `shared/units/` (Phase 0 Step 5, §7b) are now implemented, ahead of the "still planned" layout below, which previously listed them together with `shared/rules/`. `shared/rules/` remains planned: it will hold the hazard/dietary/religious/free-from **classification engine** (§11.3), which is explicitly out of scope for Step 5 and consumes the ingredient/measurement layer built here rather than duplicating it.
+
 ### Still planned (🗓️)
 
 ```
 recipe-nest/
 ├─ docs/  classification-criteria.md, content-policy.md, runbooks/, adr/
 ├─ shared/
-│  ├─ reference/                seed foods, aliases, units, labels (our own data)
-│  ├─ units/                    parsing, fractions, conversion, scaling
-│  ├─ rules/                    ingredient normalization and safety classification
+│  ├─ rules/                    allergen/dietary/religious/free-from classification engine (§11.3)
 │  ├─ catalog/                  filter engine, text index, similarity
 │  ├─ shopping/                 list aggregation and merging
 │  └─ export/                   RecipeNest JSON and schema.org mapping
@@ -356,7 +363,7 @@ The ten empty starter placeholders (`Navbar`, `Footer`, `Hero`, `MealCategories`
 - `intolerance` — lactose, non-celiac gluten sensitivity, fructose, histamine, sulfite, FODMAP, caffeine, salicylate. **Celiac disease is deliberately not in this list**: it is tracked as its own `celiacStatus` field on `RecipeAllergenClassificationSchema`, kept distinct from both the "wheat" allergen and "non_celiac_gluten_sensitivity," per §11.1.
 - `cookingMethod` and `equipment` — not exhaustive; both keep an `other` id.
 
-No classification, normalization or unit-conversion logic is implemented against these taxonomies yet — that is `shared/rules/`, `shared/units/` and `shared/reference/`, still planned (see folder structure above).
+No classification logic is implemented against these taxonomies yet — that is `shared/rules/`, still planned (see folder structure above). Ingredient-name and measurement-unit normalization and conversion were added in Phase 0 Step 5 (`shared/reference/`, `shared/units/`, see [§7b](#7b-ingredient-and-measurement-management-phase-0-step-5)) and operate on free text, not on these taxonomies directly.
 
 **Missing and uncertain data.** Nothing in `shared/schemas/` invents a value to satisfy validation:
 - Quantities are a discriminated union: `exact`, `fraction` (with optional whole number, and a zero/negative denominator rejected), `range` (reversed bounds rejected), `to_taste`, `as_needed`, or `unspecified` — "unspecified" is a real, valid state, never coerced to a number.
@@ -369,6 +376,50 @@ No classification, normalization or unit-conversion logic is implemented against
 **Private preferences stay separate.** `UserPreferencesSchema` lives in its own module with its own field names (`userId`, `allergies`, `dietaryRestrictionIds`, `preferredCuisineIds`, `dislikedIngredients`, `measurementSystem`, `treatUnknownAllergensConservatively`, …) and is never composed into `RecipeSchema`. Both are Zod *strict* objects, so parsing a recipe-shaped value with a stray preference field (or vice versa) throws instead of silently passing the extra field through — enforced by `shared/schemas/__tests__/serialization.test.ts`.
 
 **Testing.** 171 Vitest tests across 19 files cover valid/invalid/incomplete recipes, publication-readiness, quantity edge cases (negative/zero/inverted ranges, zero/negative fraction denominators), instruction ordering (duplicate and gapped step numbers), taxonomy id validity and uniqueness, allergen status and cross-contact handling (including the distinction between a missing entry and an explicit status), missing nutrition values, nutrient-appropriate units, image attribution, contributor privacy, allergen-evidence ingredient-reference integrity, whitespace-only identifier rejection, JSON round-tripping, and the public/private separation above. Run with `npm test` (`npm run test:watch` for watch mode); see §19.
+
+---
+
+### 7b. Ingredient and measurement management (Phase 0 Step 5)
+
+✅ Implemented in `shared/reference/` and `shared/units/` (tests in each module's `__tests__/`). This layer resolves free-text ingredient names and measurement units to stable, structured identities, converts between compatible units, parses/formats quantity expressions, and scales a recipe's ingredients between serving counts — all framework-independent, deterministic, and usable by both the future frontend and Worker. It builds on, but does not replace, Step 4's `shared/schemas/quantity.ts` and `shared/schemas/ingredient.ts`.
+
+**Canonical ingredient library** (`shared/reference/ingredientLibraryData.ts`). A starter dictionary of 77 entries, weighted toward South Asian cooking as requested, covering all 20 categories in `shared/taxonomy/ingredientCategory.ts` (vegetables, fruits, herbs, spices, grains, rice, flours, pulses & legumes, nuts & seeds, dairy, eggs, meat, poultry, fish & seafood, oils & fats, sweeteners, sauces & condiments, baking, beverages, packaged & composite) with at least one entry each. Each entry has a stable id, a canonical display name, a category, optional forms (`shared/taxonomy/ingredientForm.ts` — fresh, dried, whole, split, ground, powder, paste, minced, grated, sliced, canned, frozen, raw, cooked, roasted, other), a list of alternative-name aliases (optionally each tagging the specific form it implies), and an optional free-text `description` for regional/process nuance. **This is explicitly a seed set, not an exhaustive dictionary** — extensible by appending entries, with no schema change required.
+
+**Design rule: distinct ingredients are always separate entries, never merged by aliasing.** Garlic vs. garlic powder, onion vs. onion powder, ginger vs. ginger powder, coriander leaves vs. coriander seeds, milk vs. coconut milk, butter vs. peanut butter vs. ghee, whole vs. split urad dal, chickpeas vs. chana dal, tomato purée vs. tomato paste, baking powder vs. baking soda, and lemon vs. lime each get their own id — the data asserts this structurally (`shared/reference/__tests__/ingredientLibrary.test.ts` checks every pair has no shared alias text), not just in a comment. Mere *form* differences (fresh vs. dried basil, whole vs. ground cumin, raw vs. cooked chicken) stay on one entry, with the implying alias tagged with a `formId` instead of splitting the canonical identity.
+
+**Required regional aliases** are all present and tested: cilantro/coriander leaves, eggplant/aubergine/brinjal, chickpea flour/besan/gram flour, cumin/jeera, turmeric/haldi, fenugreek leaves/methi leaves, fenugreek seeds/methi seeds, clarified butter/ghee, green onion/scallion/spring onion, okra/bhindi/lady's finger, red lentils/masoor dal, black gram/urad dal, and flattened rice/poha. **"Spring onion" is deliberately not aliased to one candidate** — regional usage splits between a true scallion and a young onion with a small developing bulb, so it is registered in `AMBIGUOUS_INGREDIENT_ALIASES` and the normalizer returns an explicit `ambiguous` result (candidates `scallion`/`onion`, with an explanatory note) rather than guessing.
+
+**Ingredient normalization** (`shared/reference/ingredientNormalization.ts`). `normalizeIngredientName(raw)` resolves free text against the library after Unicode (NFKC) normalization, whitespace collapsing, case-folding, and a deterministic singular/plural retry (no stemmer, no fuzzy or substring matching). It returns one of four structured results — `exact` (matched a canonical name), `alias` (matched an alternative name, carrying the form the alias implies, if any), `ambiguous` (matched a registered ambiguous alias, with all candidates and an explanatory note), or `unknown` — never a silent guess, and always preserving the original, unnormalized text. `shared/schemas/ingredient.ts` gained an optional `canonicalIngredientId` field (see "Schema change" below) that this function can populate, but populating it is left to a future recipe-editing/import step; this layer is the resolver, not the writer.
+
+**Future-shopping-list compatibility helpers** (`shared/reference/ingredientCompatibility.ts`). Advisory-only predicates for the shopping-list aggregation planned in [§13](#13-meal-planning-and-shopping-lists) — `haveSameCanonicalIngredient` (true only when both ingredients carry a matching `canonicalIngredientId`, never on food-text similarity alone), `haveCompatibleMeasurementDimensions` (same mass-or-volume dimension; count-dimension units and missing units are never compatible with anything), `detectIngredientForm` (best-effort, from the ingredient's own `food`/`preparationNote` text via the same alias data — returns `undefined`, not a guess, when no form is implied), `haveDistinctForms`, and `canCombineIngredients`, which composes all three. **No aggregation, summing, persistence or UI exists yet** — this is purely the identity/compatibility logic §13 will consume later.
+
+**Measurement unit registry** (`shared/units/measurementUnit.ts`). A richer, separate vocabulary from Step 4's flat `MeasurementUnitId` (`shared/schemas/quantity.ts`), which is kept completely unchanged for backward compatibility (see "Schema change" below). Covers:
+- **Mass:** milligram, gram, kilogram, ounce, pound.
+- **Volume:** milliliter, liter, teaspoon, tablespoon, **cup_us** (US customary) and **cup_metric** (metric) as separate ids, fluid_ounce_us, pint_us, quart_us, gallon_us.
+- **Count/descriptive** (no conversion factor — never convertible): piece, whole, clove, slice, bunch, sprig, pinch, dash, handful, package, can, bottle, stick, other.
+
+Every mass/volume unit carries an exact `toBaseUnitFactor` (base = gram for mass, milliliter for volume): the avoirdupois ounce/pound are exact by the 1959 international pound/yard agreement (1 lb = 453.59237 g exactly), and the US customary volume units are exact-by-convention, derived from 1 US gallon = 3.785411784 L exactly. **A US customary cup (236.5882365 mL) and a metric cup (250 mL) are two separate registry ids, about 6% apart — never conflated.** Count/descriptive units carry no factor at all.
+
+**Unit normalization** (`shared/units/unitNormalization.ts`). `normalizeUnitLabel(raw)` resolves a free-text label (e.g. "g", "tsp.", "fl oz", "Tbsp") to a registry id after Unicode/whitespace/punctuation normalization and case-folding, returning `exact`/`alias`/`ambiguous`/`unknown` — mirroring the ingredient normalizer's shape. Three conventions are documented and enforced by tests, not just comments:
+- Bare **"cup"/"cups" is ambiguous** between `cup_us` and `cup_metric` — only "US cup(s)" / "metric cup(s)" resolve unambiguously.
+- Bare **"oz"/"ounce(s)" means the mass ounce**, not a fluid ounce, by the near-universal convention that a fluid ounce is always written with an explicit "fl" qualifier. This is a stated convention, unlike the cup case, where no such universal convention exists — which is why cup stays ambiguous and oz does not.
+- The single uppercase **"T" means tablespoon** and lowercase **"t" means teaspoon** — a well-known, case-*sensitive* kitchen shorthand, checked before the rest of the input is case-folded.
+
+**Known limitation:** pint/quart/gallon/fluid-ounce/teaspoon/tablespoon model US customary only — Imperial (UK) variants are not modeled, a documented gap rather than an assumed equivalence.
+
+**Measurement conversion** (`shared/units/conversion.ts`). `convertQuantity(amount, fromUnitId, toUnitId)` converts via each unit's base-unit factor, at full floating-point precision (no rounding — rounding is a display-only concern, see `formatAmount` below). Supports mass-to-mass and volume-to-volume in either direction (metric↔US, since both directions just divide by the target's factor). Returns a structured `unsupported` result, never a silently wrong number, for: a non-finite or negative amount; an unknown unit id; cross-dimension conversion (mass↔volume — this module never introduces a guessed ingredient density); and any count/descriptive unit (a "pinch," "can" or "package" has no universal size).
+
+**Quantity parsing and formatting** (`shared/units/quantityParsing.ts`), building on Step 4's `QuantitySchema`. `parseQuantityExpression(text)` parses a standalone amount — not a full ingredient line, no natural-language extraction — into that same discriminated union, supporting whole numbers, decimals, ASCII fractions ("1/2"), mixed ASCII fractions ("1 1/2"), Unicode vulgar fractions with or without an attached whole number ("½", "1½", plus ¼ ¾ ⅓ ⅔ ⅛ ⅜ ⅝ ⅞), ranges separated by a hyphen or en/em dash ("1-2", "1/2–3/4"), and the literal "to taste" / "as needed" / "unspecified." Every candidate amount is validated against `QuantitySchema` itself (rather than re-deriving its positivity rules), so a zero or negative amount, a zero-denominator or zero-numerator fraction, and a reversed range are all rejected as a structured `unparsed` result with a reason — never a thrown exception, never a guess, and the original text is always preserved. A hyphenated expression that could be read either as a range or as a mixed fraction written without a space (e.g. "1-1/2") is treated as a range and, since 1 > 1/2, rejected as a reversed range — a deliberate "reject the ambiguous reading" choice over guessing which one was meant. `formatAmount`/`formatQuantity` are the *only* place rounding happens (2 decimals by default, configurable) — every calculation elsewhere keeps full precision.
+
+**Important fix during implementation:** the parser originally normalized input text with Unicode **NFKC**, which turns out to *decompose* vulgar fraction characters (NFKC maps "½" to the three-character sequence "1" + U+2044 FRACTION SLASH + "2"), silently destroying the character the Unicode-fraction table was supposed to match before it was ever checked. Switching to **NFC** (which still composes accent marks into single codepoints but does not decompose compatibility characters) fixed this; a regression test (`shared/units/__tests__/quantityParsing.test.ts`) covers every supported Unicode fraction character explicitly so this cannot regress silently.
+
+**Serving-size scaling** (`shared/units/servingScale.ts`). `scaleIngredientGroups(ingredientGroups, fromServings, toServings)` returns a brand-new array of groups — the input is never mutated — with only ingredient **quantities** scaled by `toServings / fromServings`. `exact` and `fraction` quantities always scale to a new `exact` decimal (never re-fractionalized, since the original data gave no basis for picking a new denominator); `range` scales both bounds; `to_taste`/`as_needed`/`unspecified` pass through unchanged, never inventing a number for a qualitative amount. Ingredient ids, `canonicalIngredientId`, `preparationNote`, `originalText`, `unit` and the `optional` flag are all preserved exactly. The function only receives `ingredientGroups` — it has no access to instructions, times, temperatures or equipment, so none of those can be scaled by construction, not just by convention. When a count-style ingredient (no `unit`, e.g. "2 eggs") scales to a non-integer amount, an advisory is emitted (`{ ingredientId, scaledAmount, reason: 'non_integer_count' }`) **without rounding the returned value** — rounding stays a display-layer decision for a human to make. Returns an explicit `unsupported` result (`unknown_original_servings`, `invalid_original_servings`, or `invalid_target_servings`) rather than guessing when the original servings are absent or either serving count is non-finite, zero or negative.
+
+**Schema change (backward-compatible, no version bump).** `shared/schemas/ingredient.ts`'s `IngredientSchema` gained one new field: `canonicalIngredientId`, an **optional** string, validated (when present) to reference a real `shared/reference/ingredientLibraryData.ts` entry. Because the field is optional and nothing existing was renamed, removed, or made required, every Step 4 `Ingredient` document remains valid as-is — `RECIPE_SCHEMA_VERSION` was deliberately **not** bumped, since a purely additive optional field never invalidates a previously valid document. Step 4's `shared/schemas/quantity.ts` (`MeasurementUnitId`, `QuantitySchema`) was left entirely unchanged; the richer `shared/units/measurementUnit.ts` registry is intentionally a separate vocabulary, bridged only where a Step 5 helper needs to reason about a Step 4 `Ingredient.unit` value (`LEGACY_UNIT_DIMENSION` in `ingredientCompatibility.ts`).
+
+**Testing.** 200 new Vitest tests (371 total across 29 files) cover: ingredient-category and -form taxonomy integrity; ingredient-library data integrity (no duplicate ids, every category covered, no unintended alias collisions, every required regional alias, every preserved distinction, the "spring onion" ambiguity); ingredient-name normalization (exact/alias/ambiguous/unknown, case/whitespace/Unicode handling, singular/plural, form preservation, no substring/fuzzy matching); ingredient-compatibility helpers; the measurement unit registry (US-vs-metric cup, mass-vs-fluid ounce, exact conversion constants); unit-label normalization (all documented conventions, including the T/t case-sensitive shorthand); mass/volume conversion (round-tripping, cross-dimension and non-convertible rejections, full-precision output); quantity parsing and formatting (every supported input shape, every rejection path, the Unicode-fraction NFKC/NFC regression); and serving-size scaling (exact/fraction/range/qualitative quantities, multiple ingredient groups, non-mutation, the non-integer-count advisory, invalid-input rejection). Run with `npm test`; see §19.
+
+**Known limitations / open items**, documented here rather than silently resolved: the ingredient library is a seed set, not exhaustive; ingredient variety-level distinctions (red/yellow/white onion; table/sea/kosher salt) are not yet separately modeled; Imperial (UK) volume units are not modeled; `canonicalIngredientId` resolution (actually running the normalizer against contributor-entered text) is deferred to a future recipe-editing/import step; the schema validates that a supplied `canonicalIngredientId` references a real library entry but **not** that it is semantically consistent with that same ingredient's own `food` text or detected form (so `food: "sugar"` with `canonicalIngredientId: "salt"` parses without error) — that consistency check is deferred to the same future step, not a Step 5 concern; and shopping-list aggregation itself (beyond the compatibility predicates) remains Phase 3 ([§13](#13-meal-planning-and-shopping-lists)).
 
 ---
 
@@ -648,11 +699,11 @@ Client-side filtering suits a few thousand recipes. Beyond that, the snapshot is
 
 ## 19. Testing strategy
 
-✅ Introduced in Phase 0 step 4 for shared schemas and taxonomies (171 Vitest tests, see [§7a](#7a-shared-domain-layer-phase-0-step-4)). Remaining rows below are still 🗓️ planned.
+✅ Introduced in Phase 0 step 4 for shared schemas and taxonomies, extended in step 5 for ingredient/measurement management (371 Vitest tests across 29 files, see [§7a](#7a-shared-domain-layer-phase-0-step-4)/[§7b](#7b-ingredient-and-measurement-management-phase-0-step-5)). Remaining rows below are still 🗓️ planned.
 
 | Layer | Tooling | Focus |
 |---|---|---|
-| Shared logic | Vitest | ✅ Schemas, taxonomies, publication readiness, serialization (§7a). 🗓️ Lexicon and classification tables, merge rules, units, scaling, list merging, filter engine, export mapping, SSRF validators |
+| Shared logic | Vitest | ✅ Schemas, taxonomies, publication readiness, serialization (§7a); ingredient library/normalization/compatibility, measurement units/normalization/conversion, quantity parsing/formatting, serving-size scaling (§7b). 🗓️ Classification tables, merge rules, list merging, filter engine, export mapping, SSRF validators |
 | Worker | Vitest with Cloudflare's Workers test pool (local D1 and KV) | Migrations, authorization matrix, IDOR attempts, quotas and atomic budget reservations, publication rules, catalog freshness |
 | AI | Injected fake client (no paid calls in CI) | Validation failures, refusals, grounding, prompt-injection fixtures |
 | AI evaluation | Manual, budget-approved runs | Extraction recall, zero invented content, allergen recall |
@@ -673,7 +724,7 @@ Each step is a small, independently testable change, approved before the next be
 | 2 | Design tokens, base styles, branded landing screen | ✅ |
 | 3 | HashRouter, layout shell, responsive navigation | ✅ |
 | 4 | `shared/` taxonomy and Zod schemas; Vitest | ✅ |
-| 5 | Reference data (foods, aliases, units, labels); quantity parsing, conversion, scaling | 🗓️ |
+| 5 | Canonical ingredient library and normalization; measurement units, conversion, quantity parsing, serving-size scaling | ✅ |
 | 6 | Rules engine (hazards, diets, religious, free-from) | 🗓️ |
 | 7 | Mock catalog, filter engine, browse page, local preferences | 🗓️ |
 | 8 | Recipe detail with scaling, unit toggle, safety panel, attribution | 🗓️ |

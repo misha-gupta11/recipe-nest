@@ -10,6 +10,8 @@ import { ALLERGEN_IDS, MAJOR_ALLERGEN_IDS, ADDITIONAL_ALLERGEN_IDS, ALLERGEN_SUB
 import { INTOLERANCE_IDS } from '../intolerance.ts';
 import { COOKING_METHOD_IDS } from '../cookingMethod.ts';
 import { EQUIPMENT_IDS } from '../equipment.ts';
+import { INGREDIENT_CATEGORY_IDS } from '../ingredientCategory.ts';
+import { INGREDIENT_FORM_IDS } from '../ingredientForm.ts';
 
 const TAXONOMIES: Record<string, readonly string[]> = {
   mealCategory: MEAL_CATEGORY_IDS,
@@ -23,6 +25,8 @@ const TAXONOMIES: Record<string, readonly string[]> = {
   intolerance: INTOLERANCE_IDS,
   cookingMethod: COOKING_METHOD_IDS,
   equipment: EQUIPMENT_IDS,
+  ingredientCategory: INGREDIENT_CATEGORY_IDS,
+  ingredientForm: INGREDIENT_FORM_IDS,
 };
 
 describe('taxonomy identifier uniqueness', () => {
