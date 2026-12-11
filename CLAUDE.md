@@ -18,10 +18,10 @@ Project instructions for RecipeNest. Read alongside [README.md](README.md) and [
 - GitHub Pages + GitHub Actions deployment
 - Plain CSS with the existing design system (`src/styles/`)
 - oxlint
+- Zod (runtime validation) — used in `shared/schemas/`; not yet imported by `src/`
+- Vitest (automated unit testing) — runs `shared/**/*.test.ts` via `npm test` / `npm run test:watch`
 
 **Planned, not yet installed:**
-- Zod (runtime validation, shared by browser and Worker) — next up in Phase 0 Step 4
-- Vitest (automated unit testing) — next up in Phase 0 Step 4
 - Cloudflare Workers + KV (free plan) — Worker API
 - SQLite locally / Cloudflare D1 in production (free plan)
 - Google and GitHub OAuth
@@ -82,6 +82,7 @@ Preserve the **Cozy Kitchen + Midnight Kitchen** aesthetic.
 
 ## Project progress
 
-- **Latest approved and deployed commit:** `e68d7c8`.
+- **Latest approved and deployed commit:** `084c031`.
 - **Completed:** Phase 0 Steps 1–3 — project cleanup/documentation, branding/design system, routing + responsive navigation + application shell.
-- **Next step:** Phase 0 Step 4 — `shared/` taxonomy, Zod schemas and the Vitest testing foundation (per [architecture.md §20](docs/architecture.md#20-roadmap)).
+- **Awaiting approval:** Phase 0 Step 4 — shared domain layer (`shared/`): recipe/draft/preferences Zod schemas, taxonomies (meal category, cuisine, dietary, allergen, intolerance, cooking method, equipment) and the Vitest testing foundation (171 tests). Implemented but not yet marked approved/deployed — see [architecture.md §7a](docs/architecture.md#7a-shared-domain-layer-phase-0-step-4) and [§20](docs/architecture.md#20-roadmap).
+- **Next step after approval:** Phase 0 Step 5 — reference data (foods, aliases, units, labels) and quantity parsing/conversion/scaling.

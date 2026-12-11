@@ -19,8 +19,9 @@ Live site: <https://misha-gupta11.github.io/recipe-nest/>
 | Branded landing screen (responsive) | ✅ Implemented |
 | Architecture and roadmap documentation | ✅ Implemented |
 | Routing (HashRouter), app shell, responsive navigation, coming-soon pages | ✅ Implemented |
+| Shared domain layer: recipe/preference Zod schemas, dietary/allergen/cuisine taxonomies, Vitest foundation (`shared/`) | ✅ Implemented |
 | Recipe library: browse, search, filter, recipe detail, scaling, cooking mode and timers | 🗓️ Planned (Phase 0–1) |
-| Dietary, allergen, intolerance, celiac and religious classification | 🗓️ Planned (Phase 0–2) |
+| Dietary, allergen, intolerance, celiac and religious classification *engine* (taxonomy and schemas are implemented; the rules/AI engine that assigns statuses is not) | 🗓️ Planned (Phase 0–2) |
 | Backend API (Cloudflare Workers + D1 + KV) | 🗓️ Planned (Phase 1) |
 | Google and GitHub sign-in | 🗓️ Planned (Phase 1) |
 | Recipe contribution, review and publication | 🗓️ Planned (Phase 1) |
@@ -53,12 +54,12 @@ What makes RecipeNest different:
 | Routing | React Router (`HashRouter`) | ✅ In use |
 | Hosting | GitHub Pages via GitHub Actions | ✅ In use |
 | Linting | oxlint | ✅ In use |
+| Shared domain layer | Zod (schemas), Vitest (tests) — `shared/` | ✅ In use |
 | API | Cloudflare Workers (free plan) | 🗓️ Planned |
 | Database | SQLite locally, Cloudflare D1 in production (free plan) | 🗓️ Planned |
 | Cache | Cloudflare Workers KV (free plan) | 🗓️ Planned |
 | Authentication | Google and GitHub OAuth, implemented in the Worker | 🗓️ Planned |
 | AI | Anthropic Claude (Haiku by default, Sonnet when necessary) | 🗓️ Planned |
-| Validation | Zod | 🗓️ Planned |
 | Photos | Licensed representative images from Openverse, with attribution | 🗓️ Planned |
 
 ### Cost constraints (mandatory)
@@ -98,6 +99,8 @@ The app uses hash-based URLs so that deep links work on GitHub Pages, for exampl
 | `npm run build` | Type-check (`tsc -b`) and build the production site into `dist/` |
 | `npm run preview` | Serve the production build locally at <http://localhost:4173/recipe-nest/> |
 | `npm run lint` | Run oxlint |
+| `npm test` | Run the Vitest suite once (`shared/**/*.test.ts`) |
+| `npm run test:watch` | Run Vitest in watch mode |
 
 ### Deployment
 
@@ -113,6 +116,15 @@ recipe-nest/
 ├─ docs/architecture.md           Architecture, decisions and roadmap
 ├─ public/favicon.svg             RecipeNest mark
 ├─ index.html                     HTML entry (title, description, theme colour)
+├─ vitest.config.ts               Vitest config (runs shared/**/*.test.ts)
+├─ shared/                        Framework-independent domain layer (no React/browser/Node/Cloudflare/Anthropic deps)
+│  ├─ constants/                  Schema version constants
+│  ├─ types/                      Plain TS types (e.g. TaxonomyEntry) not derived from Zod
+│  ├─ taxonomy/                   Meal categories, cuisines, dietary/allergen/intolerance taxonomies, cooking methods, equipment
+│  ├─ schemas/                    Zod schemas: recipe (draft + published), ingredients, instructions, nutrition,
+│  │                              allergen/dietary classification, images, source, private user preferences
+│  ├─ fixtures/                   Synthetic test fixtures shared across test files
+│  └─ */__tests__/                Vitest tests, colocated per module
 └─ src/
    ├─ main.tsx                    React entry; loads global styles
    ├─ App.tsx                     Root component (renders the router)
@@ -129,7 +141,22 @@ recipe-nest/
    └─ features/landing/           Landing screen and its illustration
 ```
 
-The planned full structure (`shared/`, `worker/`, feature folders and tests) is described in [docs/architecture.md](docs/architecture.md#6-folder-structure).
+`shared/` is not yet imported by `src/` — the React frontend starts consuming it from Phase 0 Step 7 (mock catalog, filter engine, browse page) onward. The planned remainder of the full structure (`shared/reference/`, `shared/units/`, `shared/rules/`, `shared/catalog/`, `shared/shopping/`, `shared/export/`, `worker/`, feature folders, `e2e/`) is described in [docs/architecture.md](docs/architecture.md#6-folder-structure).
+
+---
+
+## Shared domain layer
+
+`shared/` holds the framework-independent recipe and taxonomy model, detailed in [docs/architecture.md §7a](docs/architecture.md#7a-shared-domain-layer-phase-0-step-4). Highlights:
+
+- **Two recipe schemas**, not one: `RecipeDraftSchema` (lenient — most content fields optional, for in-progress work) and `RecipeSchema` (requires a title, slug, at least one non-empty ingredient group, at least one non-empty instruction group, and a source with a rights attestation). `evaluateStructuralPublicationReadiness()` checks a draft's structural completeness only — it is **not** authorization to publish (see docs/architecture.md §10.2 for the account/moderation/safety checks a real publish decision also needs).
+- **Explicit schema versioning**: every recipe and user-preferences document carries a `schemaVersion` literal (`shared/constants/schemaVersion.ts`), so a future shape change can be migrated instead of misread.
+- **Nothing is invented**: missing quantities, ingredients, instructions, nutrition and classifications stay absent (`undefined`) rather than defaulted to `0`, `""` or a guessed value. Quantities support exact, fractional, ranged, "to taste," "as needed" and fully unspecified amounts.
+- **Private preferences are a separate schema** (`UserPreferencesSchema`) with its own field names; `RecipeSchema` is a strict Zod object, so parsing a recipe-shaped value with preference fields merged in throws instead of silently leaking them.
+- **Taxonomies** cover meal categories, an extensible international cuisine list (with regional subcategories), dietary lifestyles vs. recipe-level diet compatibility, nutritional preference tags, ingredient restrictions, halal/kosher compatibility, the nine major US allergens plus additional allergens and subtypes (with a `custom:` escape hatch), intolerances (celiac disease kept separate, per architecture §11.1), cooking methods and equipment.
+- **No classification engine, normalization or unit conversion yet** — this step defines the data shapes only.
+
+Run `npm test` (or `npm run test:watch`) to execute the Vitest suite.
 
 ---
 

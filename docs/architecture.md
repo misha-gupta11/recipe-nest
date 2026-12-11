@@ -6,7 +6,7 @@ This document records RecipeNest's approved architecture, product scope, constra
 
 **Status legend:** ✅ Implemented · 🚧 In progress · 🗓️ Planned · 🔮 Future (after the planned roadmap)
 
-**Last updated:** Phase 0, step 3 (routing, navigation and application shell).
+**Last updated:** Phase 0, step 4 (shared domain layer: recipe schemas, taxonomies, Vitest foundation).
 
 ---
 
@@ -19,6 +19,7 @@ This document records RecipeNest's approved architecture, product scope, constra
 5. [System architecture](#5-system-architecture)
 6. [Folder structure](#6-folder-structure)
 7. [Data model](#7-data-model)
+   - [7a. Shared domain layer (Phase 0 Step 4)](#7a-shared-domain-layer-phase-0-step-4)
 8. [Authentication](#8-authentication)
 9. [AI architecture](#9-ai-architecture)
 10. [Recipe import and publication](#10-recipe-import-and-publication)
@@ -58,7 +59,8 @@ RecipeNest is a **community-driven, AI-assisted recipe management and cooking pl
 | Branded, responsive landing screen | ✅ |
 | README and this architecture document | ✅ |
 | Routing (HashRouter), app shell, responsive navigation, placeholder pages | ✅ |
-| Shared taxonomy, Zod schemas, reference data, units, rules engine | 🗓️ |
+| Shared domain layer: recipe/draft/preferences Zod schemas, dietary/allergen/cuisine/meal-category taxonomies, Vitest foundation | ✅ |
+| Shared reference data (foods, aliases, units, labels), unit parsing/conversion/scaling, rules engine | 🗓️ |
 | Recipe browse, search, filter, detail, scaling, cooking mode, timers | 🗓️ |
 | Cloudflare Worker API, D1 schema and migrations, KV catalog | 🗓️ |
 | Google and GitHub OAuth | 🗓️ |
@@ -249,6 +251,18 @@ recipe-nest/
 ├─ docs/architecture.md
 ├─ public/favicon.svg
 ├─ index.html
+├─ vitest.config.ts             Vitest config (runs shared/**/*.test.ts)
+├─ tsconfig.shared.json         Type-checks shared/ independently of src/ (no DOM/Node ambient types)
+├─ shared/                      Framework-independent domain layer (no React/browser/Node/Cloudflare/Anthropic deps)
+│  ├─ constants/                schemaVersion.ts — explicit RECIPE_SCHEMA_VERSION / USER_PREFERENCES_SCHEMA_VERSION
+│  ├─ types/                    Plain TS types not derived from Zod (e.g. TaxonomyEntry)
+│  ├─ taxonomy/                 mealCategory, cuisine, dietaryLifestyle, recipeDietCompatibility,
+│  │                            nutritionalPreference, ingredientRestriction, religiousDiet, allergen,
+│  │                            intolerance, cookingMethod, equipment (+ __tests__/)
+│  ├─ schemas/                  Zod: quantity, ingredient, instruction, nutrition, allergenClassification,
+│  │                            dietaryClassification, image, source, contributor, recipe (draft + published),
+│  │                            userPreferences (+ __tests__/)
+│  └─ fixtures/                 Synthetic recipe/draft fixtures reused by tests
 └─ src/
    ├─ main.tsx, App.tsx
    ├─ app/
@@ -265,14 +279,14 @@ recipe-nest/
    └─ features/landing/{LandingPage.tsx, LandingPage.css, KitchenIllustration.tsx}
 ```
 
-### Planned (🗓️)
+`shared/types/` and `shared/constants/` were added alongside the taxonomy/schemas layout already documented below — not previously listed in this file, but required no change to it, since they slot in as siblings rather than replacing anything.
+
+### Still planned (🗓️)
 
 ```
 recipe-nest/
-├─ docs/  architecture.md, classification-criteria.md, content-policy.md, runbooks/, adr/
-├─ shared/                      pure TypeScript used by browser AND Worker
-│  ├─ taxonomy/                 categories, diets, nutrition, religious, hazards, intolerances, tools, cuisines
-│  ├─ schemas/                  Zod: recipe document, API contracts, preferences, filters, AI tasks
+├─ docs/  classification-criteria.md, content-policy.md, runbooks/, adr/
+├─ shared/
 │  ├─ reference/                seed foods, aliases, units, labels (our own data)
 │  ├─ units/                    parsing, fractions, conversion, scaling
 │  ├─ rules/                    ingredient normalization and safety classification
@@ -316,6 +330,45 @@ The ten empty starter placeholders (`Navbar`, `Footer`, `Hero`, `MealCategories`
 **Indexes are kept minimal:** `recipes(status, published_at)`, `recipes(owner_id, updated_at)`, and `user_id` indexes on personal tables.
 
 **Authorization lives in application code**, since SQLite has no row-level security. Every repository function requires an explicit user scope, private queries always filter by `user_id`, and an authorization test matrix covers every endpoint.
+
+---
+
+### 7a. Shared domain layer (Phase 0 Step 4)
+
+✅ Implemented in `shared/` (`shared/schemas/`, `shared/taxonomy/`, `shared/constants/`, `shared/types/`; tests in each module's `__tests__/`). This is the Zod/TypeScript shape that the `recipes` JSON columns and the future `user_preferences` JSON column in §7 will eventually hold — it does not yet read or write D1, Workers, or any storage.
+
+**Schema contracts and versioning.** `RECIPE_SCHEMA_VERSION` and `USER_PREFERENCES_SCHEMA_VERSION` (`shared/constants/schemaVersion.ts`) are embedded as a literal field on every document. A future breaking shape change bumps the constant and requires a migration note here, rather than silently reinterpreting old documents under a new shape.
+
+**Draft vs. publication-ready, and what "ready" means.** Two schemas exist on purpose:
+- `RecipeDraftSchema` — lenient; almost every content field is optional, for in-progress work.
+- `RecipeSchema` — the shape for `published`/`hidden`/`removed` documents; requires a title, slug, at least one non-empty ingredient group, at least one non-empty instruction group, and a source with a rights attestation.
+
+`evaluateStructuralPublicationReadiness(draft)` checks a draft's content against those same structural requirements and returns `{ ready, issues }`. **This is a structural check only.** Per §10.2, actually publishing also requires an active account in good standing, a fresh safety classification, and no pending safety override request — none of which this backend-independent layer can determine. `ready: true` is never authorization to publish; callers must still enforce the §10.2 checks server-side.
+
+**Schema validity is not visibility.** `RecipeSchema` accepts `status` values `published`, `hidden` and `removed` equally — all three are structurally valid Recipe documents (e.g. a moderator or the owner still needs to load a `hidden`/`removed` recipe). A document parsing successfully with `status: 'published'` says nothing about which systems actually serve it. The planned catalog snapshot and recipe API (§5, §12) must explicitly filter to `status === 'published'` themselves; this schema layer provides no such filtering and must not be relied on to provide it.
+
+**Taxonomies** (`shared/taxonomy/`), each with stable string ids, a display label, and (where relevant) a `parentId` for sub-types/regions:
+- `mealCategory` — breakfast, brunch, lunch, dinner, snacks, appetizers, side dishes, desserts, drinks, soups, salads, sauces & dips, breads & baked goods (a recipe may hold several).
+- `cuisine` — the required top-level cuisines plus example regional subcategories (e.g. Levantine/Persian/Turkish/Gulf under Middle Eastern); `regional`, `fusion`, `other` and `unknown` stay valid so a recipe is never forced into a guess.
+- `dietaryLifestyle` (user preference only) vs. `recipeDietCompatibility` (the smaller set a recipe itself can be classified against — vegetarian, vegan, eggetarian, pescatarian, Jain). Omnivore and flexitarian are lifestyles only, never a recipe classification, per §11.1.
+- `nutritionalPreference` (keto, low-carb, high-protein, low-calorie, low-sodium, low-added-sugar, paleo, Mediterranean), `ingredientRestriction` (free-from labels — derived from hazard data in a later step, not stored independently), `religiousDiet` (halal, kosher).
+- `allergen` — the nine major US allergens, additional allergens, and subtypes (individual tree nuts, fish, crustacean shellfish, mollusks), plus a `custom:<label>` escape hatch for exclusions outside the fixed list.
+- `intolerance` — lactose, non-celiac gluten sensitivity, fructose, histamine, sulfite, FODMAP, caffeine, salicylate. **Celiac disease is deliberately not in this list**: it is tracked as its own `celiacStatus` field on `RecipeAllergenClassificationSchema`, kept distinct from both the "wheat" allergen and "non_celiac_gluten_sensitivity," per §11.1.
+- `cookingMethod` and `equipment` — not exhaustive; both keep an `other` id.
+
+No classification, normalization or unit-conversion logic is implemented against these taxonomies yet — that is `shared/rules/`, `shared/units/` and `shared/reference/`, still planned (see folder structure above).
+
+**Missing and uncertain data.** Nothing in `shared/schemas/` invents a value to satisfy validation:
+- Quantities are a discriminated union: `exact`, `fraction` (with optional whole number, and a zero/negative denominator rejected), `range` (reversed bounds rejected), `to_taste`, `as_needed`, or `unspecified` — "unspecified" is a real, valid state, never coerced to a number.
+- Nutrition fields are independently optional per nutrient and per basis (per serving / per recipe / per 100g); an absent field means "unknown" and must never be read as zero. Each field's unit is constrained to what's appropriate for that nutrient (`EnergyAmountSchema`: kcal/kJ for calories; `MassAmountSchema`: g/mg/mcg for the mass-based macros, sodium and cholesterol) — a unit from the wrong family (e.g. grams for calories) is rejected, not just any non-empty string.
+- Allergen statuses are `detected` / `possible` / `not_detected` / `unknown`, each carrying evidence (source, ingredient references, matched terms); cross-contact risk is tracked as its own status, separate from the primary one. **A missing entry in `statuses` is not itself a status** — it means "not yet classified for this allergen" and must never be read as an implicit `not_detected` or as "safe." The merge order `detected > possible > unknown > not_detected` from §11.3 is recorded as a documentation constant (`ALLERGEN_STATUS_PRECEDENCE`) only — no merge function exists yet, since building the classification engine is a later step. A subtype entry (e.g. `allergenId: 'shrimp'`) does not duplicate its parent allergen on the entry; the parent is always recoverable via `ALLERGENS.get(id).parentId` in the taxonomy, so no information is lost.
+- `RecipeSchema` (not `RecipeDraftSchema`) validates that every `ingredientRefs` entry in allergen evidence matches a real ingredient id on the same recipe, rejecting dangling references. This check is deliberately deferred on drafts, whose `ingredientGroups` may still be empty or in flux.
+- Dietary/nutritional/free-from/religious tags default to empty arrays ("not yet classified"), never a fabricated compatible/not_compatible verdict.
+- Generic identifiers (`IdSchema`) reject empty and whitespace-only strings, not just zero-length ones.
+
+**Private preferences stay separate.** `UserPreferencesSchema` lives in its own module with its own field names (`userId`, `allergies`, `dietaryRestrictionIds`, `preferredCuisineIds`, `dislikedIngredients`, `measurementSystem`, `treatUnknownAllergensConservatively`, …) and is never composed into `RecipeSchema`. Both are Zod *strict* objects, so parsing a recipe-shaped value with a stray preference field (or vice versa) throws instead of silently passing the extra field through — enforced by `shared/schemas/__tests__/serialization.test.ts`.
+
+**Testing.** 171 Vitest tests across 19 files cover valid/invalid/incomplete recipes, publication-readiness, quantity edge cases (negative/zero/inverted ranges, zero/negative fraction denominators), instruction ordering (duplicate and gapped step numbers), taxonomy id validity and uniqueness, allergen status and cross-contact handling (including the distinction between a missing entry and an explicit status), missing nutrition values, nutrient-appropriate units, image attribution, contributor privacy, allergen-evidence ingredient-reference integrity, whitespace-only identifier rejection, JSON round-tripping, and the public/private separation above. Run with `npm test` (`npm run test:watch` for watch mode); see §19.
 
 ---
 
@@ -595,11 +648,11 @@ Client-side filtering suits a few thousand recipes. Beyond that, the snapshot is
 
 ## 19. Testing strategy
 
-🗓️ Introduced from Phase 0 step 4 onward.
+✅ Introduced in Phase 0 step 4 for shared schemas and taxonomies (171 Vitest tests, see [§7a](#7a-shared-domain-layer-phase-0-step-4)). Remaining rows below are still 🗓️ planned.
 
 | Layer | Tooling | Focus |
 |---|---|---|
-| Shared logic | Vitest | Lexicon and classification tables, merge rules, subtypes, units, scaling, list merging, filter engine, schemas, export mapping, SSRF validators |
+| Shared logic | Vitest | ✅ Schemas, taxonomies, publication readiness, serialization (§7a). 🗓️ Lexicon and classification tables, merge rules, units, scaling, list merging, filter engine, export mapping, SSRF validators |
 | Worker | Vitest with Cloudflare's Workers test pool (local D1 and KV) | Migrations, authorization matrix, IDOR attempts, quotas and atomic budget reservations, publication rules, catalog freshness |
 | AI | Injected fake client (no paid calls in CI) | Validation failures, refusals, grounding, prompt-injection fixtures |
 | AI evaluation | Manual, budget-approved runs | Extraction recall, zero invented content, allergen recall |
@@ -619,7 +672,7 @@ Each step is a small, independently testable change, approved before the next be
 | 1 | Remove starter template; RecipeNest metadata and favicon; reorganize placeholders; README and architecture docs | ✅ |
 | 2 | Design tokens, base styles, branded landing screen | ✅ |
 | 3 | HashRouter, layout shell, responsive navigation | ✅ |
-| 4 | `shared/` taxonomy and Zod schemas; Vitest | 🗓️ |
+| 4 | `shared/` taxonomy and Zod schemas; Vitest | ✅ |
 | 5 | Reference data (foods, aliases, units, labels); quantity parsing, conversion, scaling | 🗓️ |
 | 6 | Rules engine (hazards, diets, religious, free-from) | 🗓️ |
 | 7 | Mock catalog, filter engine, browse page, local preferences | 🗓️ |
