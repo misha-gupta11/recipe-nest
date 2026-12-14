@@ -469,6 +469,14 @@ export const INGREDIENT_LIBRARY: readonly IngredientLibraryEntry[] = [
     description:
       'Ghee is traditionally simmered longer than some Western "clarified butter" preparations, developing a nuttier flavor from browned milk solids — a documented process nuance, aliased together because they are the same base product.',
   },
+  {
+    id: 'cheese',
+    canonicalName: 'Cheese (generic)',
+    categoryId: 'dairy',
+    aliases: [{ text: 'cheese' }],
+    description:
+      'A deliberately generic entry (Step 6 verification-pass addition) for an unqualified "cheese" with no named variety. Distinct from paneer, which already has its own id. Added specifically so this engine never has to infer a real cheese\'s rennet sourcing from the bare word "cheese" — see shared/rules/ingredientClassificationData.ts.',
+  },
 
   // ---- eggs ----
   {

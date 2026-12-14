@@ -63,9 +63,9 @@ export function makeValidPublishedRecipe(overrides: Partial<Recipe> = {}): Recip
     cookingMethodIds: ['simmer'],
     equipmentIds: ['stovetop'],
     dietaryClassification: {
-      lifestyleCompatibility: [{ dietId: 'vegan', status: 'compatible' }],
+      lifestyleCompatibility: [{ dietId: 'vegan', status: 'compatible', evidence: [] }],
       nutritionalTags: [],
-      freeFrom: [{ restrictionId: 'gluten_free', status: 'compatible' }],
+      freeFrom: [{ restrictionId: 'gluten_free', status: 'compatible', evidence: [] }],
       religiousCompatibility: [],
     },
     allergenClassification: {
@@ -77,6 +77,7 @@ export function makeValidPublishedRecipe(overrides: Partial<Recipe> = {}): Recip
         },
       ],
       celiacStatus: 'not_detected',
+      celiacEvidence: [],
       rulesVersion: 1,
     },
     nutrition: {

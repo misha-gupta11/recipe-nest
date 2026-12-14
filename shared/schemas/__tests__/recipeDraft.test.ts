@@ -45,6 +45,7 @@ describe('RecipeDraftSchema', () => {
             evidence: [{ source: 'rule', ingredientRefs: ['refers-to-nothing-yet'], matchedTerms: [] }],
           },
         ],
+        celiacEvidence: [],
       },
     });
     expect(RecipeDraftSchema.safeParse(draft).success).toBe(true);

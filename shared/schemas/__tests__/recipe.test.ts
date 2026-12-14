@@ -127,6 +127,7 @@ describe('RecipeSchema — allergen evidence ingredientRefs referential integrit
             evidence: [{ source: 'rule', ingredientRefs: ['ing-1'], matchedTerms: [] }],
           },
         ],
+        celiacEvidence: [],
       },
     });
     expect(RecipeSchema.safeParse(recipe).success).toBe(true);
@@ -142,6 +143,7 @@ describe('RecipeSchema — allergen evidence ingredientRefs referential integrit
             evidence: [{ source: 'rule', ingredientRefs: ['ing-does-not-exist'], matchedTerms: [] }],
           },
         ],
+        celiacEvidence: [],
       },
     });
     const result = RecipeSchema.safeParse(recipe);
@@ -152,6 +154,7 @@ describe('RecipeSchema — allergen evidence ingredientRefs referential integrit
     const recipe = makeValidPublishedRecipe({
       allergenClassification: {
         statuses: [{ allergenId: 'milk', status: 'unknown', evidence: [] }],
+        celiacEvidence: [],
       },
     });
     expect(RecipeSchema.safeParse(recipe).success).toBe(true);

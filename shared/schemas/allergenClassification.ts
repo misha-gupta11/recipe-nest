@@ -72,6 +72,8 @@ export type AllergenClassificationEntry = z.infer<typeof AllergenClassificationE
 export const RecipeAllergenClassificationSchema = z.strictObject({
   statuses: z.array(AllergenClassificationEntrySchema).default([]),
   celiacStatus: AllergenStatusSchema.optional(),
+  /** Optional, additive (Phase 0 Step 6): evidence behind `celiacStatus`, shaped like one allergen entry's evidence. Absent on older documents — never read as "no evidence exists". */
+  celiacEvidence: z.array(AllergenEvidenceSchema).default([]),
   rulesVersion: z.number().int().nonnegative().optional(),
 });
 
